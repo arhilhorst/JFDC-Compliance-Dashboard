@@ -132,6 +132,7 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 .recap-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
 .rule-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 10px 0; display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: start; }
 blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--accent-2); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.admin-card > blockquote { white-space: pre-wrap; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 @media (max-width: 640px) {
   .topbar, main, .tabs { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -198,6 +199,15 @@ label.stack { margin-top: 10px; }
 #linkAlerts .banner { display: grid; gap: 6px; justify-items: start; }
 #linkAlerts .detail { font-size: 12px; opacity: .85; overflow-wrap: anywhere; }
 .btn.ghost-on { background: transparent; color: inherit; border-color: currentColor; }
+
+/* ---- filter rows ---- */
+.filters .fl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.filters.more { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; align-items: center; gap: 10px 16px; }
+.filters .fl input[type=date], .filters .fl input[type=number] { width: auto; padding: 6px 8px; }
+.filters .fl input[type=number] { width: 92px; }
+.filters .fl.check input { margin: 0; }
+.match-count { align-self: center; color: var(--muted); font-size: 13px; white-space: nowrap; }
+@media (max-width: 640px) { .match-count { flex-basis: 100%; } }
 .count:empty { display: none; }
 
 </style>
@@ -257,6 +267,31 @@ label.stack { margin-top: 10px; }
           <option value="2">Strike 2</option><option value="3">Strike 3</option>
           <option value="hold">Any strike</option>
         </select>
+        <button id="billMoreBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="billMore">More filters</button>
+        <button id="billClear" class="btn ghost" type="button">Clear</button>
+        <span id="billCount" class="match-count" aria-live="polite"></span>
+      </div>
+      <div id="billMore" class="filters more" hidden>
+        <label class="fl">Bill status <select id="billApproval"><option value="">Any</option></select></label>
+        <label class="fl">Type <select id="billType"><option value="">Any</option></select></label>
+        <label class="fl"><select id="billDateField" aria-label="Date to filter by">
+          <option value="event_date">Event date</option>
+          <option value="due_date">Recap due date</option>
+          <option value="submitted_date">Bill submitted</option>
+        </select> from <input id="billFrom" type="date" aria-label="From date"> to <input id="billTo" type="date" aria-label="To date"></label>
+        <label class="fl">Amount $ <input id="billMin" type="number" min="0" step="1" placeholder="min" aria-label="Minimum amount"> to <input id="billMax" type="number" min="0" step="1" placeholder="max" aria-label="Maximum amount"></label>
+        <label class="fl check"><input id="billFlagged" type="checkbox"> Has review flags</label>
+        <label class="fl check"><input id="billAppealed" type="checkbox"> Has an appeal</label>
+        <label class="fl">Sort by <select id="billSort">
+          <option value="">Default order</option>
+          <option value="bill">Bill # (newest)</option>
+          <option value="event_desc">Event date (newest)</option>
+          <option value="event_asc">Event date (oldest)</option>
+          <option value="due">Recap due date (earliest)</option>
+          <option value="overdue">Days overdue (most)</option>
+          <option value="amount">Amount (highest)</option>
+          <option value="rso">RSO (A to Z)</option>
+        </select></label>
       </div>
       <div class="table-wrap"><table id="billsTable">
         <thead><tr><th>Bill #</th><th>RSO</th><th>Bill / event</th><th>Event date</th><th>Post-event recap</th><th class="num">Approved</th></tr></thead>
@@ -274,6 +309,28 @@ label.stack { margin-top: 10px; }
           <option value="0">No strikes</option><option value="1">Strike 1</option>
           <option value="2">Strike 2</option><option value="3">Strike 3</option>
         </select>
+        <select id="rsoRecord" aria-label="Recap record">
+          <option value="">Any recap record</option>
+          <option value="problems">Has late, missing or untracked recaps</option>
+          <option value="due">Has recaps due soon</option>
+          <option value="nodate">Has bills with no recap yet (date unknown)</option>
+          <option value="clean">All recaps on time</option>
+        </select>
+        <button id="rsoMoreBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="rsoMore">More filters</button>
+        <button id="rsoClear" class="btn ghost" type="button">Clear</button>
+        <span id="rsoCount" class="match-count" aria-live="polite"></span>
+      </div>
+      <div id="rsoMore" class="filters more" hidden>
+        <label class="fl check"><input id="rsoAppeal" type="checkbox"> Has an appeal</label>
+        <label class="fl check"><input id="rsoQueue" type="checkbox"> Has bills in the review queue</label>
+        <label class="fl">Approved at least $ <input id="rsoMin" type="number" min="0" step="1" aria-label="Minimum approved amount"></label>
+        <label class="fl">Sort by <select id="rsoSort">
+          <option value="">Most strikes first</option>
+          <option value="name">Name (A to Z)</option>
+          <option value="approved">Approved amount (highest)</option>
+          <option value="rate">On-time rate (lowest)</option>
+          <option value="bills">Number of bills (most)</option>
+        </select></label>
       </div>
       <div class="table-wrap"><table id="rsoTable">
         <thead><tr><th>RSO</th><th>Strike</th><th class="num">Bills</th><th class="num">On time</th><th class="num">Late</th><th class="num">Missing</th><th class="num">Not tracked</th><th class="num">Due soon</th><th class="num">No recap yet</th><th class="num">Approved</th><th>Last recap</th></tr></thead>
@@ -284,6 +341,17 @@ label.stack { margin-top: 10px; }
 
     <section class="panel" data-panel="flags" hidden>
       <p class="muted">Things a person should look at: recap forms with no readable bill number, numbers not found in the bills sheet, missing proof, odd attendance counts, and events that drew far fewer people than the bill expected. Flags are not strikes.</p>
+      <div class="filters">
+        <input id="flagSearch" type="search" placeholder="Search bill #, RSO, or problem">
+        <select id="flagKind" aria-label="Problem"><option value="">All problems</option></select>
+        <select id="flagType" aria-label="Flag type">
+          <option value="">Bills and recap forms</option>
+          <option value="bill">Bills</option>
+          <option value="recap">Recap forms</option>
+        </select>
+        <button id="flagClear" class="btn ghost" type="button">Clear</button>
+        <span id="flagCountText" class="match-count" aria-live="polite"></span>
+      </div>
       <div id="flagList"></div>
     </section>
 
@@ -417,6 +485,81 @@ label.stack { margin-top: 10px; }
     box.innerHTML = all.map((m) => `<div class="announce"><strong>${esc(m.subject || "Message from JFC")}</strong><div class="body">${esc(m.body || "")}</div><div class="sub">${fmtDate(m.created_at)}</div></div>`).join("");
   }
 
+  // ---------- filters ----------
+  const humanize = (s) => String(s || "").replace(/([a-z])([A-Z])/g, (m, a, b) => a + " " + b.toLowerCase());
+  const day = (s) => (s ? String(s).slice(0, 10) : "");
+  const amountOf = (b) => b.amount_approved ?? b.amount_requested;
+  const numIn = (sel) => { const v = $(sel).value.trim(); return v === "" || isNaN(Number(v)) ? null : Number(v); };
+  const countText = (n, total, noun) => `${n.toLocaleString()} of ${total.toLocaleString()} ${noun}${total === 1 ? "" : "s"}`;
+  // Sort helper: rows with no value always go last.
+  const by = (f, dir = 1) => (x, y) => {
+    const a = f(x), b = f(y), na = a == null || a === "", nb = b == null || b === "";
+    if (na || nb) return na === nb ? 0 : na ? 1 : -1;
+    return (a < b ? -1 : a > b ? 1 : 0) * dir;
+  };
+  const BILL_SORTS = {
+    bill: by((b) => Number(b.bill_number) || null, -1),
+    event_desc: by((b) => day(b.event_date), -1),
+    event_asc: by((b) => day(b.event_date)),
+    due: by((b) => day(b.due_date)),
+    overdue: by((b) => b.days_overdue || null, -1),
+    amount: by(amountOf, -1),
+    rso: by((b) => (b.rso || "").toLowerCase()),
+  };
+  const RSO_SORTS = {
+    name: by((r) => r.name.toLowerCase()),
+    approved: by((r) => r.total_approved, -1),
+    rate: by((r) => r.compliance_rate),
+    bills: by((r) => r.bill_count, -1),
+  };
+  const cnt = (r, k) => r.counts[k] || 0;
+  const RSO_RECORD = {
+    problems: (r) => cnt(r, "late") + cnt(r, "missing") + cnt(r, "not_tracked") > 0,
+    due: (r) => cnt(r, "pending") > 0,
+    nodate: (r) => cnt(r, "no_date") > 0,
+    clean: (r) => cnt(r, "late") + cnt(r, "missing") + cnt(r, "not_tracked") === 0 && cnt(r, "on_time") + cnt(r, "submitted_no_date") > 0,
+  };
+  // Review flag kinds, matched on the wording jfdc/engine.py uses. Anything else is "Other".
+  const FLAG_KINDS = [
+    ["said_yes", "Said all recaps were in (bill form Q3)", /Answered “Yes”/],
+    ["low_attendance", "Low attendance vs. expected", /expected attendees/],
+    ["not_in_sheet", "Bill number not in the bills sheet", /not in the bills sheet/],
+    ["no_bill", "No readable bill number", /No bill\/budget number/],
+    ["no_proof", "No proof of attendance", /No proof of attendance/],
+    ["attendance", "Attendance answer unclear", /attendance number|Approximate count|GT \/ non-GT/i],
+    ["duplicate", "More than one recap for a bill", /recap forms submitted for this bill/],
+    ["other_name", "Recap filed under another RSO name", /different RSO name/],
+    ["date_typo", "Event date looks like a typo", /looks like a typo/],
+  ];
+  const flagKindsOf = (f) => [...new Set(f.problems.map((p) => (FLAG_KINDS.find((k) => k[2].test(p)) || ["other"])[0]))];
+
+  const BILL_MORE = ["#billApproval", "#billType", "#billFrom", "#billTo", "#billMin", "#billMax", "#billFlagged", "#billAppealed"];
+  const BILL_ALL = ["#billSearch", "#billStatus", "#billLevel", "#billDateField", "#billSort", ...BILL_MORE];
+  const RSO_MORE = ["#rsoAppeal", "#rsoQueue", "#rsoMin"];
+  const RSO_ALL = ["#rsoSearch", "#rsoLevel", "#rsoRecord", "#rsoSort", ...RSO_MORE];
+  const FLAG_ALL = ["#flagSearch", "#flagKind", "#flagType"];
+  let billQueueDefault = "recap";
+
+  function fillSelect(sel, values, first, fmt = (v) => v) {
+    const el = $(sel), keep = el.value;
+    el.innerHTML = `<option value="">${esc(first)}</option>` + values.map((v) => `<option value="${esc(v)}">${esc(fmt(v))}</option>`).join("");
+    el.value = values.includes(keep) ? keep : "";
+  }
+  function resetFields(fields) {
+    fields.forEach((s) => {
+      const el = $(s);
+      if (el.type === "checkbox") el.checked = false;
+      else el.value = el.tagName === "SELECT" ? el.options[0].value : "";
+    });
+  }
+  const activeCount = (fields) => fields.filter((s) => { const el = $(s); return el.type === "checkbox" ? el.checked : el.value !== ""; }).length;
+  function moreLabel(btn, fields) {
+    const n = activeCount(fields);
+    $(btn).textContent = n ? `More filters (${n})` : "More filters";
+  }
+  function resetBillFilters() { resetFields(BILL_ALL); $("#billQueue").value = billQueueDefault; }
+  function resetRsoFilters() { resetFields(RSO_ALL); }
+
   // ---------- data ----------
   const DEMO = window.__DEMO_DATA__ || null;
   async function load(force = false) {
@@ -450,6 +593,7 @@ label.stack { margin-top: 10px; }
     DATA.bills.forEach((b) => byBill.set(b.bill_number, b));
     DATA.rsos.forEach((r) => byRso.set(r.key, r));
     DATA.recaps.forEach((r) => byRecap.set(r.id, r));
+    DATA.flags.forEach((f) => { f._kinds = flagKindsOf(f); });
   }
 
   // ---------- render ----------
@@ -476,13 +620,15 @@ label.stack { margin-top: 10px; }
 
     if (!render.done) {
       render.done = true;
-      if (DATA.bills.some((b) => b.in_queue)) $("#billQueue").value = "queue";
+      if (DATA.bills.some((b) => b.in_queue)) $("#billQueue").value = billQueueDefault = "queue";
     }
     renderStats();
     const statuses = [...new Set(DATA.bills.map((b) => b.recap_status))];
     const bs = $("#billStatus"), keep = bs.value;
     bs.innerHTML = `<option value="">All recap statuses</option>` + statuses.map((s) => `<option value="${s}">${esc(DATA.recap_statuses[s].label)}</option>`).join("");
     bs.value = keep;
+    fillSelect("#billApproval", [...new Set(DATA.bills.map((b) => b.status).filter(Boolean))].sort(), "Any", humanize);
+    fillSelect("#billType", [...new Set(DATA.bills.map((b) => b.category).filter(Boolean))].sort(), "Any");
     renderBills(); renderRsos(); renderFlags(); renderRules();
     $("#flagCount").textContent = DATA.flags.length || "";
     if (open) openDrawer(open.type, open.id, true);
@@ -508,13 +654,14 @@ label.stack { margin-top: 10px; }
         <button class="pill c-orange" data-lv="2">${lv[2]} × Strike 2</button>
         <button class="pill c-red" data-lv="3">${lv[3]} × Strike 3</button></div></div>`,
     ].join("");
+    // A tile is a shortcut: it clears the other filters first, so the list matches the tile's number.
     $$("#stats [data-lv]").forEach((el) => el.addEventListener("click", () => {
-      $("#rsoLevel").value = el.dataset.lv; renderRsos(); showTab("rsos");
+      resetRsoFilters(); $("#rsoLevel").value = el.dataset.lv; renderRsos(); showTab("rsos");
     }));
     $$("#stats .clickable").forEach((el) => el.addEventListener("click", () => {
       const go = el.dataset.go;
-      if (go === "bills") { $("#billStatus").value = el.dataset.status || ""; $("#billLevel").value = el.dataset.hold ? "hold" : ""; $("#billQueue").value = el.dataset.queue || "recap"; renderBills(); }
-      if (go === "rsos") { $("#rsoLevel").value = el.dataset.level || ""; renderRsos(); }
+      if (go === "bills") { resetBillFilters(); $("#billStatus").value = el.dataset.status || ""; $("#billLevel").value = el.dataset.hold ? "hold" : ""; $("#billQueue").value = el.dataset.queue || "recap"; renderBills(); }
+      if (go === "rsos") { resetRsoFilters(); $("#rsoLevel").value = el.dataset.level || ""; renderRsos(); }
       showTab(go);
     }));
   }
@@ -522,10 +669,34 @@ label.stack { margin-top: 10px; }
   function renderBills() {
     const q = $("#billSearch").value.trim().toLowerCase();
     const st = $("#billStatus").value, lvl = $("#billLevel").value, qv = $("#billQueue").value;
-    const all = DATA.bills.filter((b) =>
-      (!qv || (qv === "queue" ? b.in_queue : b.requires_recap)) &&
-      (!q || [b.bill_number, b.rso, b.title].join(" ").toLowerCase().includes(q)) &&
-      (!st || b.recap_status === st) && (lvl === "" || (lvl === "hold" ? b.rso_level > 0 : String(Math.min(b.rso_level, 3)) === lvl)));
+    const appr = $("#billApproval").value, type = $("#billType").value;
+    const df = $("#billDateField").value, from = $("#billFrom").value, to = $("#billTo").value;
+    const min = numIn("#billMin"), max = numIn("#billMax");
+    const flagged = $("#billFlagged").checked, appealed = $("#billAppealed").checked;
+    const appealBills = new Set((DATA.appeals || []).map((a) => a.bill_number));
+    const all = DATA.bills.filter((b) => {
+      if (qv && !(qv === "queue" ? b.in_queue : b.requires_recap)) return false;
+      if (q && ![b.bill_number, b.rso, b.title].join(" ").toLowerCase().includes(q)) return false;
+      if (st && b.recap_status !== st) return false;
+      if (lvl !== "" && !(lvl === "hold" ? b.rso_level > 0 : String(Math.min(b.rso_level, 3)) === lvl)) return false;
+      if (appr && b.status !== appr) return false;
+      if (type && b.category !== type) return false;
+      if (from || to) {
+        const d = day(b[df]);
+        if (!d || (from && d < from) || (to && d > to)) return false;
+      }
+      if (min != null || max != null) {
+        const a = amountOf(b);
+        if (a == null || (min != null && a < min) || (max != null && a > max)) return false;
+      }
+      if (flagged && !b.flags.length) return false;
+      if (appealed && !appealBills.has(b.bill_number)) return false;
+      return true;
+    });
+    const sort = BILL_SORTS[$("#billSort").value];
+    if (sort) all.sort(sort);
+    $("#billCount").textContent = countText(all.length, DATA.bills.length, "bill");
+    moreLabel("#billMoreBtn", BILL_MORE);
     const rows = all.slice(0, 400);
     $("#billsMore").hidden = all.length <= rows.length;
     $("#billsMore").textContent = `Showing the first ${rows.length} of ${all.length} bills. Search or filter to narrow it down.`;
@@ -543,10 +714,20 @@ label.stack { margin-top: 10px; }
 
   function renderRsos() {
     const q = $("#rsoSearch").value.trim().toLowerCase();
-    const lvl = $("#rsoLevel").value;
+    const lvl = $("#rsoLevel").value, rec = $("#rsoRecord").value;
+    const min = numIn("#rsoMin"), appeal = $("#rsoAppeal").checked, queue = $("#rsoQueue").checked;
+    const queued = new Set(DATA.bills.filter((b) => b.in_queue).map((b) => b.rso_key));
     const rows = DATA.rsos.filter((r) =>
       (!q || (r.name + " " + r.aliases.join(" ")).toLowerCase().includes(q)) &&
-      (lvl === "" || String(r.level.level) === lvl));
+      (lvl === "" || String(r.level.level) === lvl) &&
+      (!rec || RSO_RECORD[rec](r)) &&
+      (!appeal || appealsFor(r.key).length > 0) &&
+      (!queue || queued.has(r.key)) &&
+      (min == null || (r.total_approved || 0) >= min));
+    const sort = RSO_SORTS[$("#rsoSort").value];
+    if (sort) rows.sort(sort);
+    $("#rsoCount").textContent = countText(rows.length, DATA.rsos.length, "RSO");
+    moreLabel("#rsoMoreBtn", RSO_MORE);
     $("#rsoTable tbody").innerHTML = rows.map((r) => `
       <tr data-rso="${esc(r.key)}">
         <td>${esc(r.name)}</td>
@@ -565,8 +746,17 @@ label.stack { margin-top: 10px; }
   }
 
   function renderFlags() {
-    if (!DATA.flags.length) { $("#flagList").innerHTML = `<p class="empty">Nothing to review.</p>`; return; }
-    $("#flagList").innerHTML = DATA.flags.map((f) => {
+    const counts = {};
+    DATA.flags.forEach((f) => f._kinds.forEach((k) => { counts[k] = (counts[k] || 0) + 1; }));
+    const kinds = [...FLAG_KINDS.map((k) => k[0]), "other"].filter((k) => counts[k]);
+    fillSelect("#flagKind", kinds, "All problems", (k) => `${(FLAG_KINDS.find((x) => x[0] === k) || [k, "Other"])[1]} (${counts[k]})`);
+    if (!DATA.flags.length) { $("#flagList").innerHTML = `<p class="empty">Nothing to review.</p>`; $("#flagCountText").textContent = ""; return; }
+    const q = $("#flagSearch").value.trim().toLowerCase(), kind = $("#flagKind").value, type = $("#flagType").value;
+    const rows = DATA.flags.filter((f) => (!type || f.type === type) && (!kind || f._kinds.includes(kind)) &&
+      (!q || [f.bill_number, f.recap_id, f.rso, ...f.problems].join(" ").toLowerCase().includes(q)));
+    $("#flagCountText").textContent = countText(rows.length, DATA.flags.length, "flag");
+    if (!rows.length) { $("#flagList").innerHTML = `<p class="empty">No flags match.</p>`; return; }
+    $("#flagList").innerHTML = rows.map((f) => {
       const head = f.type === "bill" ? `Bill <span class="mono">${esc(f.bill_number)}</span> · ${esc(f.rso)}` : `Recap form #${esc(f.recap_id)} · ${esc(f.rso)}`;
       const attr = f.type === "bill" ? `data-bill="${esc(f.bill_number)}"` : `data-rso="${esc(f.rso_key)}"`;
       return `<div class="flag clickable" ${attr}><strong>${head}</strong><div>${f.problems.map(esc).join("<br>")}</div></div>`;
@@ -753,8 +943,20 @@ label.stack { margin-top: 10px; }
   $("#drawerClose").addEventListener("click", closeDrawer);
   $("#drawerBackdrop").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
-  ["#billSearch", "#billQueue", "#billStatus", "#billLevel"].forEach((s) => $(s).addEventListener("input", renderBills));
-  ["#rsoSearch", "#rsoLevel"].forEach((s) => $(s).addEventListener("input", renderRsos));
+  const listen = (sels, fn) => sels.forEach((s) => { const el = $(s); el.addEventListener(el.type === "checkbox" ? "change" : "input", fn); });
+  listen(["#billQueue", ...BILL_ALL], renderBills);
+  listen(RSO_ALL, renderRsos);
+  listen(FLAG_ALL, renderFlags);
+  const toggleMore = (btn, box) => $(btn).addEventListener("click", () => {
+    const el = $(box);
+    el.hidden = !el.hidden;
+    $(btn).setAttribute("aria-expanded", String(!el.hidden));
+  });
+  toggleMore("#billMoreBtn", "#billMore");
+  toggleMore("#rsoMoreBtn", "#rsoMore");
+  $("#billClear").addEventListener("click", () => { resetBillFilters(); renderBills(); });
+  $("#rsoClear").addEventListener("click", () => { resetRsoFilters(); renderRsos(); });
+  $("#flagClear").addEventListener("click", () => { resetFields(FLAG_ALL); renderFlags(); });
   $("#refreshBtn").addEventListener("click", () => load(true));
   $("#fySelect").addEventListener("change", (e) => { fy = Number(e.target.value); load(); });
 
